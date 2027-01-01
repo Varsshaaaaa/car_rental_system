@@ -1,0 +1,437 @@
+:root {
+  --ink: #14213d;
+  --muted: #5c6b7a;
+  --paper: #f4efe6;
+  --card: #fffdf8;
+  --line: #e4d9c8;
+  --teal: #1f7a6b;
+  --teal-dark: #16584d;
+  --amber: #e07a3d;
+  --danger: #b42318;
+  --success: #17663a;
+  --warn: #8a5a00;
+  font-family: Outfit, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(224, 122, 61, 0.12), transparent 28%),
+    var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 28px;
+  background: var(--ink);
+  color: #f7f1e8;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--amber);
+  color: #14213d;
+  font-weight: 700;
+}
+
+.brand-kicker {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d7c7b2;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.live-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+}
+
+.live-chip small {
+  color: #d7c7b2;
+}
+
+.live-chip .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f0b429;
+}
+
+.live-chip.live .dot {
+  background: #3dd68c;
+}
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.booking-bar,
+.panel,
+.car-card,
+.booked-panel,
+.empty-card,
+.insights,
+.chart-card,
+.stat-cards div {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.booking-bar {
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+.booking-copy h2,
+.section-head h2,
+.panel h2,
+.insights h2 {
+  font-family: Fraunces, Georgia, serif;
+  margin-bottom: 6px;
+}
+
+.booking-copy p,
+.hint,
+.window-note {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.booking-fields,
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.booking-fields {
+  align-items: end;
+  margin-top: 16px;
+}
+
+.stack {
+  flex-direction: column;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input {
+  font: inherit;
+  padding: 11px 12px;
+  border: 1px solid #d7cbb8;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 210px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 16px;
+  background: var(--teal);
+  color: #fff;
+  font-weight: 600;
+}
+
+button:hover:not(:disabled) {
+  background: var(--teal-dark);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button.ghost,
+button.selected-btn {
+  background: #efe6d8;
+  color: var(--ink);
+}
+
+button.danger {
+  background: var(--danger);
+}
+
+.window-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.banner {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+.banner.error {
+  background: #fde8e6;
+  color: var(--danger);
+}
+
+.banner.success {
+  background: #e5f6ec;
+  color: var(--success);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 0.9fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.count-pill {
+  background: #e7f3f0;
+  color: var(--teal-dark);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.car-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.car-card {
+  padding: 16px;
+}
+
+.car-card.selected {
+  border-color: var(--teal);
+  box-shadow: 0 10px 24px rgba(31, 122, 107, 0.12);
+}
+
+.car-card-top,
+.car-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.car-card-top {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.car-glyph {
+  width: 100%;
+  height: 52px;
+  margin: 10px 0;
+  color: #c9844a;
+}
+
+.car-card h3 {
+  margin-bottom: 4px;
+  font-size: 20px;
+}
+
+.car-meta {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.car-card-bottom strong {
+  font-size: 22px;
+}
+
+.car-card-bottom small {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.empty-card,
+.booked-panel,
+.insights,
+.panel {
+  padding: 18px;
+}
+
+.booked-panel,
+.insights {
+  margin-top: 16px;
+}
+
+.booked-panel ul,
+.rental-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.booked-panel li,
+.rental-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.booked-panel li {
+  flex-direction: column;
+}
+
+.booked-panel span,
+.rental-list span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 16px;
+}
+
+.quote {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f6efe4;
+}
+
+.quote strong {
+  font-size: 24px;
+}
+
+.quote small {
+  color: var(--muted);
+}
+
+.rental-list li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.stat-cards div {
+  padding: 12px;
+}
+
+.stat-cards strong {
+  display: block;
+  font-size: 22px;
+}
+
+.stat-cards span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chart-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.chart-card {
+  padding: 12px;
+}
+
+.chart-card h3 {
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .workspace,
+  .topbar,
+  .section-head,
+  .booking-fields {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .side-col {
+    position: static;
+  }
+
+  input,
+  .booking-fields button,
+  .stack button {
+    width: 100%;
+    min-width: 0;
+  }
+}

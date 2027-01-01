@@ -1,0 +1,938 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Car Rental System",
+    "description": "Rent cars with date-range availability checks. Overlapping rentals for the same car are rejected, and cancellations free the dates.",
+    "contact": {
+      "name": "Car Rental System"
+    },
+    "license": {
+      "name": "MIT"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Local development"
+    }
+  ],
+  "paths": {
+    "/cars/": {
+      "post": {
+        "tags": [
+          "cars"
+        ],
+        "summary": "Add a new car",
+        "description": "Create a car in the fleet. `daily_rate` must be greater than 0.",
+        "operationId": "add_car_cars__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Car created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarRead"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "cars"
+        ],
+        "summary": "Retrieve all available cars",
+        "description": "Return cars that have no overlapping rental in the requested window. If both dates are omitted, availability is checked for the current moment.",
+        "operationId": "list_available_cars_cars__get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Availability window start. Defaults to now.",
+              "examples": [
+                "2026-12-30T10:00:00"
+              ],
+              "title": "Start Date"
+            },
+            "description": "Availability window start. Defaults to now."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Availability window end. If both dates are omitted, availability is checked for the current moment.",
+              "examples": [
+                "2027-01-02T10:00:00"
+              ],
+              "title": "End Date"
+            },
+            "description": "Availability window end. If both dates are omitted, availability is checked for the current moment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Available cars",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CarRead"
+                  },
+                  "title": "Response List Available Cars Cars  Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date window",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cars/{car_id}": {
+      "get": {
+        "tags": [
+          "cars"
+        ],
+        "summary": "Retrieve car details",
+        "description": "Return one car by ID, including whether it is free at the current time.",
+        "operationId": "get_car_cars__car_id__get",
+        "parameters": [
+          {
+            "name": "car_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Car identifier",
+              "examples": [
+                1
+              ],
+              "title": "Car Id"
+            },
+            "description": "Car identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Car details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Car not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cars/{car_id}/rent": {
+      "post": {
+        "tags": [
+          "cars"
+        ],
+        "summary": "Rent a car for a period",
+        "description": "Rent a car for `[start_date, end_date)`. The request is rejected if the car is already booked for overlapping dates, or if every car is rented for that period.",
+        "operationId": "rent_car_cars__car_id__rent_post",
+        "parameters": [
+          {
+            "name": "car_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Car identifier",
+              "examples": [
+                1
+              ],
+              "title": "Car Id"
+            },
+            "description": "Car identifier"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentalCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rental created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentalRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Car not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Car unavailable for the dates, or all cars are rented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rentals/": {
+      "get": {
+        "tags": [
+          "rentals"
+        ],
+        "summary": "List rentals",
+        "description": "Return every rental that has not been cancelled.",
+        "operationId": "list_rentals_rentals__get",
+        "responses": {
+          "200": {
+            "description": "Current rentals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RentalRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Rentals Rentals  Get"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rentals/{rental_id}": {
+      "delete": {
+        "tags": [
+          "rentals"
+        ],
+        "summary": "Cancel an active rental",
+        "description": "Delete a rental so the car becomes available for those dates again.",
+        "operationId": "cancel_rental_rentals__rental_id__delete",
+        "parameters": [
+          {
+            "name": "rental_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Rental identifier",
+              "examples": [
+                1
+              ],
+              "title": "Rental Id"
+            },
+            "description": "Rental identifier"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Rental cancelled"
+          },
+          "404": {
+            "description": "Rental not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stats/": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Fleet availability and rental stats",
+        "description": "Return chart data for availability, utilization, daily rates, and rental counts.",
+        "operationId": "fleet_stats_stats__get",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Stats window start. Defaults to now.",
+              "title": "Start Date"
+            },
+            "description": "Stats window start. Defaults to now."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Stats window end. Defaults to the current moment when both dates are omitted.",
+              "title": "End Date"
+            },
+            "description": "Stats window end. Defaults to the current moment when both dates are omitted."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fleet statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date window",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Live fleet change stream",
+        "description": "Server-sent events that notify clients when cars or rentals change.",
+        "operationId": "fleet_events_events_get",
+        "responses": {
+          "200": {
+            "description": "SSE stream of fleet change events",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "data: {\"type\": \"fleet_changed\", \"reason\": \"car_rented\"}\\n\\n"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health check",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CarCreate": {
+        "properties": {
+          "make": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Make",
+            "description": "Car manufacturer",
+            "examples": [
+              "Toyota"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model",
+            "description": "Car model name",
+            "examples": [
+              "Camry"
+            ]
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1886.0,
+            "title": "Year",
+            "description": "Model year",
+            "examples": [
+              2022
+            ]
+          },
+          "daily_rate": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Daily Rate",
+            "description": "Rental price per day; must be greater than 0",
+            "examples": [
+              45.0
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "make",
+          "model",
+          "year",
+          "daily_rate"
+        ],
+        "title": "CarCreate",
+        "description": "Payload for adding a car to the fleet.",
+        "example": {
+          "daily_rate": 45.0,
+          "make": "Toyota",
+          "model": "Camry",
+          "year": 2022
+        }
+      },
+      "CarRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Car identifier"
+          },
+          "make": {
+            "type": "string",
+            "title": "Make"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "daily_rate": {
+            "type": "number",
+            "title": "Daily Rate"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "True when the car is free at the current time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "make",
+          "model",
+          "year",
+          "daily_rate",
+          "available"
+        ],
+        "title": "CarRead",
+        "description": "Car details returned by the API.",
+        "example": {
+          "available": true,
+          "daily_rate": 45.0,
+          "id": 1,
+          "make": "Toyota",
+          "model": "Camry",
+          "year": 2022
+        }
+      },
+      "CarStat": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "daily_rate": {
+            "type": "number",
+            "title": "Daily Rate"
+          },
+          "available_for_period": {
+            "type": "boolean",
+            "title": "Available For Period"
+          },
+          "rental_count": {
+            "type": "integer",
+            "title": "Rental Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "daily_rate",
+          "available_for_period",
+          "rental_count"
+        ],
+        "title": "CarStat",
+        "description": "Per-car chart row for the dashboard."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "Human-readable error message",
+            "examples": [
+              "Car 1 not found"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
+        "description": "Standard error body for business-rule and missing-resource failures."
+      },
+      "FleetStats": {
+        "properties": {
+          "total_cars": {
+            "type": "integer",
+            "title": "Total Cars"
+          },
+          "available_cars": {
+            "type": "integer",
+            "title": "Available Cars"
+          },
+          "rented_cars": {
+            "type": "integer",
+            "title": "Rented Cars"
+          },
+          "active_rentals": {
+            "type": "integer",
+            "title": "Active Rentals"
+          },
+          "utilization_percent": {
+            "type": "number",
+            "title": "Utilization Percent"
+          },
+          "cars": {
+            "items": {
+              "$ref": "#/components/schemas/CarStat"
+            },
+            "type": "array",
+            "title": "Cars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_cars",
+          "available_cars",
+          "rented_cars",
+          "active_rentals",
+          "utilization_percent",
+          "cars"
+        ],
+        "title": "FleetStats",
+        "description": "Aggregate fleet statistics for a date window."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "examples": [
+              "ok"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse",
+        "description": "Health-check payload."
+      },
+      "RentalCreate": {
+        "properties": {
+          "user_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "User Name",
+            "description": "Name of the renter",
+            "examples": [
+              "Ada Lovelace"
+            ]
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Date",
+            "description": "Rental start; inclusive",
+            "examples": [
+              "2026-12-30T10:00:00"
+            ]
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Date",
+            "description": "Rental end; exclusive",
+            "examples": [
+              "2027-01-02T10:00:00"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_name",
+          "start_date",
+          "end_date"
+        ],
+        "title": "RentalCreate",
+        "description": "Payload for renting a car over [start_date, end_date).",
+        "example": {
+          "end_date": "2027-01-02T10:00:00",
+          "start_date": "2026-12-30T10:00:00",
+          "user_name": "Ada Lovelace"
+        }
+      },
+      "RentalRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Rental identifier"
+          },
+          "car_id": {
+            "type": "integer",
+            "title": "Car Id"
+          },
+          "user_name": {
+            "type": "string",
+            "title": "User Name"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Date"
+          },
+          "rental_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Rental Date",
+            "description": "Time the rental was created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "car_id",
+          "user_name",
+          "start_date",
+          "end_date",
+          "rental_date"
+        ],
+        "title": "RentalRead",
+        "description": "Rental details returned after a successful booking."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "cars",
+      "description": "Fleet inventory and rental booking."
+    },
+    {
+      "name": "rentals",
+      "description": "Active rentals and cancellations."
+    },
+    {
+      "name": "stats",
+      "description": "Dashboard statistics and live availability events."
+    },
+    {
+      "name": "health",
+      "description": "Service health."
+    }
+  ]
+}
